@@ -12,6 +12,8 @@
 [![pnpm](https://img.shields.io/badge/pnpm-10-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](./package.json)
 
+![nocturne-webmail-demo](docs/demo.gif)
+
 > **Demo only.** Messages are mock data defined in `client/src/pages/FlowHome.tsx`. Nothing connects to IMAP, SMTP, or JMAP, and no email is ever sent. The UI is in Korean.
 
 **Live demo:** https://open-web-mail.vercel.app
@@ -155,6 +157,7 @@ nocturne-webmail-demo/
 ├─ patches/                 # pnpm patch for wouter
 ├─ docs/
 │  ├─ architecture-3d.svg
+│  ├─ demo.gif              # Browser walkthrough of the inbox UI
 │  └─ nocturne-flow.md      # Design system notes
 ├─ ideas.md                 # Earlier design exploration
 ├─ verification.md          # UI verification notes
