@@ -1,520 +1,183 @@
 [![English](https://img.shields.io/badge/README-English-24292f?style=for-the-badge)](./README.md) [![한국어](https://img.shields.io/badge/README-%ED%95%9C%EA%B5%AD%EC%96%B4-24292f?style=for-the-badge)](./README.ko.md)
 
-# Nocturne Mail
+# Nocturne Mail — Responsive Webmail UI Prototype (React + TypeScript)
 
-> **A calm, responsive webmail UI prototype with the Nocturne Flow design system**
-> This is not a production mail service connected to a real mail server. It is a frontend project for designing and validating the layout and interactions of a mail client.
+**Nocturne Mail** is a responsive **webmail UI prototype** (웹메일 UI 프로토타입) built with React 19, TypeScript, Vite, and Tailwind CSS. It recreates a three-pane email client (메일 클라이언트 UI) — folder sidebar, message list, and reading pane — with search, filters, stars, archive, snooze, and a compose sheet, all running on mock data without a mail server.
 
-`open_web_mail` is a webmail-interface prototype that keeps the familiar information architecture of ordinary webmail while exploring a visual experience that differs from Gmail and Outlook.
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://open-web-mail.vercel.app)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![pnpm](https://img.shields.io/badge/pnpm-10-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](./package.json)
 
-Inside the project, the product is called **Nocturne Mail**. Its **Nocturne Flow** design system pairs a warm light canvas, pine-green accents, consistent typography, and restrained motion with a practical split-view mail workflow.
+> **Demo only.** Messages are mock data defined in `client/src/pages/FlowHome.tsx`. Nothing connects to IMAP, SMTP, or JMAP, and no email is ever sent. The UI is in Korean.
 
-The current implementation is at the UI/UX prototype stage. Inbox, starred mail, archive, search, message reading, and compose interactions are designed to feel like a real service. The messages displayed on screen are mock data, however, and the project is not connected to a real IMAP, SMTP, or JMAP server.
+**Live demo:** https://open-web-mail.vercel.app
 
 ---
 
-## 3D Project Structure
+## Features
 
-The current codebase is visualized as an **isometric 3D architecture diagram** so the project structure can be understood directly from the README.
+### Mailbox
+
+- Six folders: Inbox (받은편지함), Starred (별표 표시), Snoozed (다시 알림), Sent (보낸편지함), Drafts (임시보관함), Archive (보관함)
+- Inbox hides archived and snoozed messages; unread count is shown on the Inbox entry
+- Quick label filters (프로젝트, 개인, 읽을거리) that search the Inbox by label
+- Read/unread, starred, attachment, and label indicators on each message row
+
+### Interactions
+
+- **Search** across sender, subject, preview, and label, scoped to the current folder
+- **Filters**: All (전체), Unread (안읽음), Starred (별표)
+- Select a message to read it; opening a message marks it as read, and read/unread can be toggled
+- Star toggle, archive, snooze, and delete — all kept in local session state
+- **Compose** dialog (Radix UI Dialog) with recipient, subject, and body validation; "Send" adds the message to the demo Sent folder only
+- **Reply** opens compose prefilled with the sender's address and a `Re:` subject
+- Drafts folder reopens compose when a draft has content
+- Toasts (Sonner) for actions and for demo-only features such as notifications, profile, and settings
+
+### Keyboard Shortcuts
+
+| Key | Action |
+|---|---|
+| `/` | Focus search (when not typing) |
+| `Ctrl` / `⌘` + `K` | Focus search |
+| `C` | Open compose (when not typing) |
+| `Esc` | Close the navigation drawer and the "more" menu |
+
+### Design and Responsive Layout
+
+- **Nocturne Flow** design system: warm-light canvas (`#F6F7F5`), pine-green accent (`#315E51`), consistent radii and spacing — see [`docs/nocturne-flow.md`](./docs/nocturne-flow.md)
+- Framer Motion transitions for message selection, list changes, compose sheet, and navigation drawer
+- Honors `prefers-reduced-motion`
+- **Wide desktop:** sidebar + message list + reading pane
+- **Up to 960px:** sidebar becomes a dismissible drawer
+- **Up to 700px:** single-column list and reading screens with a back action
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Client["client/ — React 19 + TypeScript + Vite"]
+    App["App.tsx<br/>Theme, Toaster, ErrorBoundary"] --> Flow["pages/FlowHome.tsx<br/>folders · list · reader · compose"]
+    Flow --> CSS["pages/flow.css<br/>Nocturne Flow tokens, responsive, motion"]
+    Seed["Mock messages (seed)"] --> Flow
+    Flow --> State["Local React state<br/>read · starred · archived · snoozed · trashed · sent"]
+  end
+
+  subgraph Hosting["Production hosting"]
+    Express["server/index.ts<br/>Express static server + SPA fallback"] --> Dist["dist/public"]
+    Vercel["Vercel<br/>build:vercel, SPA rewrite"] --> Dist
+  end
+
+  Client -- "vite build" --> Dist
+  Future["Future: JMAP / IMAP / SMTP + auth<br/>(not connected)"] -.-> Flow
+```
 
 <p align="center">
   <img src="./docs/architecture-3d.svg" alt="Nocturne Mail 3D project architecture" width="100%" />
 </p>
 
-### Structure at a Glance
+---
 
-- **CLIENT** — the actual Nocturne Mail UI built with React 19 + TypeScript + Vite
-- **SHARED** — area for client/server shared types and future API contracts
-- **SERVER** — Node.js + Express server for serving production static files
-- **FUTURE MAIL** — JMAP / IMAP / SMTP / authentication areas that are not connected yet
+## Quickstart
 
-The core of the current structure is `client/src/pages/FlowHome.tsx`, with design tokens and responsive styles in `client/src/pages/flow.css`.
+Requires Node.js (latest LTS recommended) and pnpm 10 (`packageManager` pins `pnpm@10.4.1`).
 
-<details>
-<summary><strong>View the directory structure as text</strong></summary>
-
-```text
-open_web_mail/
-├─ client/
-│  ├─ public/
-│  ├─ index.html
-│  └─ src/
-│     ├─ components/       # Shared UI components
-│     ├─ contexts/         # React Context-related code
-│     ├─ hooks/            # Custom hooks
-│     ├─ lib/              # Utilities / shared logic
-│     ├─ pages/
-│     │  ├─ FlowHome.tsx   # Main Nocturne Mail screen
-│     │  ├─ flow.css       # Nocturne Flow styles and motion
-│     │  └─ NotFound.tsx   # 404 screen
-│     ├─ App.tsx           # Application root
-│     ├─ main.tsx          # React entry point
-│     ├─ const.ts          # Shared constants
-│
-├─ server/
-│  └─ index.ts             # Express server for production static files
-│
-├─ shared/                 # Client/server shared code
-├─ patches/                # pnpm dependency patches
-├─ docs/
-│  └─ architecture-3d.svg  # 3D structure diagram used in README
-├─ ideas.md                # Design direction and product concept
-├─ verification.md         # Implementation verification notes
-├─ components.json         # UI component configuration
-├─ package.json
-├─ pnpm-lock.yaml
-├─ tsconfig.json
-└─ README.md
+```bash
+git clone https://github.com/homesweetlove/nocturne-webmail-demo.git
+cd nocturne-webmail-demo
+pnpm install
+pnpm dev
 ```
 
-</details>
+The Vite dev server is configured for port `3000`: http://localhost:3000. If the port is taken, use the address printed in the terminal.
 
----
+### Scripts
 
-## Current Implementation
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Start the Vite dev server (`vite --host`, port 3000) |
+| `pnpm build` | Build the frontend to `dist/public` and bundle the Express server to `dist` |
+| `pnpm start` | Run the production Express server (`NODE_ENV=production`, port `3000`, override with `PORT`) |
+| `pnpm preview` | Preview the Vite production build |
+| `pnpm check` | Type-check with `tsc --noEmit` |
+| `pnpm format` | Format with Prettier |
+| `pnpm build:vercel` | Frontend-only build used by Vercel |
 
-### Mailbox UI
+`pnpm start` sets `NODE_ENV` with POSIX shell syntax. On Windows, run it from Git Bash/WSL or set `NODE_ENV=production` first.
 
-- Inbox
-- Starred
-- Snoozed
-- Sent
-- Drafts
-- Archive
-- Label/category display
-- Read/unread state
-- Starred state
-- Attachment state
-- Selected-message reading view
+### Deploy
 
-### Core Interactions
-
-- Select and read messages
-- Search/filter UI
-- Star toggle
-- Archive-related UI
-- Refresh UI
-- Compose interface
-- Toolbar actions
-- Toast notices for unimplemented actions
-- Responsive layout
-
-### Design Characteristics
-
-- Calm light surfaces and a single pine-green accent
-- Left folder navigation, message list, and flexible reading pane
-- Consistent icon geometry, typography, radius, and spacing tokens
-- Subtle message transitions, animated list changes, and compose sheet
-- Reduced-motion support and keyboard shortcuts (`/`, `Ctrl/⌘ K`, `C`)
-- Tablet/mobile responsive layouts
-
----
-
-## Important: This Is Not a Real Mail Service
-
-The current version does not send or receive real email.
-
-The following features are not connected yet:
-
-- IMAP server connection
-- SMTP server connection
-- JMAP server connection
-- Real user login/authentication
-- Server-side inbox synchronization
-- Real email sending
-- Real attachment upload/download
-- Mail-server folder/label synchronization
-- Persistent read/unread state
-- Persistent star/archive/delete state
-
-The interface currently uses mock mail data defined inside `FlowHome.tsx`. Compose submissions are stored in the current demo session's Sent folder only; no email is transmitted.
-
-So the most accurate description of this repository is a **webmail design prototype / frontend foundation for a real webmail client**.
+`vercel.json` builds with `pnpm run build:vercel`, serves `dist/public`, and rewrites all routes to `index.html`.
 
 ---
 
 ## Tech Stack
 
-### Frontend
-
-- React 19
-- TypeScript
-- Vite
-- Tailwind CSS
-- Radix UI
-- Lucide React
-- Framer Motion
-- Sonner
-- Wouter
-- React Hook Form
-- Zod
-
-### Server
-
-- Node.js
-- Express
-
-The current Express server is not a mail API server. It only serves the production build output as static files.
-
-### Package Manager
-
-- pnpm
-
----
-
-## Installation
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/homesweetlove/open_web_mail.git
-cd open_web_mail
-```
-
-### 2. Install pnpm
-
-Skip this step if pnpm is already installed.
-
-```bash
-npm install -g pnpm
-```
-
-Or use Node.js Corepack:
-
-```bash
-corepack enable
-```
-
-### 3. Install Dependencies
-
-```bash
-pnpm install
-```
-
----
-
-## Run the Development Server
-
-```bash
-pnpm dev
-```
-
-Vite starts the development server. Open the local address printed in the terminal to view Nocturne Mail.
-
-The usual address is:
-
-```text
-http://localhost:5173
-```
-
-If that port is already in use, Vite may choose another one, so use the address shown in the terminal.
-
----
-
-## TypeScript Check
-
-```bash
-pnpm check
-```
-
-This runs TypeScript checking with `tsc --noEmit`.
-
----
-
-## Code Formatting
-
-```bash
-pnpm format
-```
-
-Formats the project with Prettier.
-
----
-
-## Production Build
-
-```bash
-pnpm build
-```
-
-The build process:
-
-1. Builds the frontend with Vite.
-2. Bundles `server/index.ts` with esbuild.
-3. Generates the production output under `dist`.
-
-After a successful build:
-
-```bash
-pnpm start
-```
-
-The production server uses port `3000` by default.
-
-Linux/macOS:
-
-```bash
-PORT=8080 pnpm start
-```
-
-PowerShell:
-
-```powershell
-$env:PORT=8080
-pnpm start
-```
-
----
-
-## Preview Mode
-
-```bash
-pnpm preview
-```
-
-This provides a simple preview of the Vite production build.
-
----
-
-## Main npm/pnpm Scripts
-
-| Command | Description |
+| Area | Tools |
 |---|---|
-| `pnpm dev` | Start the Vite development server |
-| `pnpm build` | Build the frontend + Express production server |
-| `pnpm start` | Run the built production server |
-| `pnpm preview` | Run the Vite preview server |
-| `pnpm check` | TypeScript type checking |
-| `pnpm format` | Format all code with Prettier |
+| UI | React 19, TypeScript 5.6, Radix UI Dialog, Lucide React icons |
+| Styling | Tailwind CSS 4, custom `flow.css` design tokens |
+| Motion & feedback | Framer Motion, Sonner |
+| Build | Vite 7, esbuild (server bundle) |
+| Server | Node.js, Express 4 (static files only) |
+| Tooling | pnpm 10, Prettier |
 
 ---
 
-## Main Screen Code
-
-The center of the current project is:
+## Repository Structure
 
 ```text
-client/src/pages/FlowHome.tsx
+nocturne-webmail-demo/
+├─ client/
+│  ├─ index.html
+│  ├─ public/
+│  │  └─ nocturne-mark.svg
+│  └─ src/
+│     ├─ components/        # ErrorBoundary and shadcn/ui components
+│     ├─ contexts/          # ThemeContext
+│     ├─ hooks/
+│     ├─ lib/
+│     ├─ pages/
+│     │  ├─ FlowHome.tsx    # Main mail screen, mock data, and interactions
+│     │  ├─ flow.css        # Nocturne Flow styles, responsive rules, motion
+│     │  └─ NotFound.tsx
+│     ├─ App.tsx
+│     └─ main.tsx
+├─ server/
+│  └─ index.ts              # Express static server for production
+├─ shared/
+├─ patches/                 # pnpm patch for wouter
+├─ docs/
+│  ├─ architecture-3d.svg
+│  └─ nocturne-flow.md      # Design system notes
+├─ ideas.md                 # Earlier design exploration
+├─ verification.md          # UI verification notes
+├─ vercel.json
+├─ package.json
+├─ README.md
+└─ README.ko.md
 ```
-
-This file contains the mock message data, inbox state, selected-message state, search/filter UI, compose interface, and other core Nocturne Mail screen logic.
-
-Mock messages use a structure similar to:
-
-```ts
-type Message = {
-  id: number;
-  sender: string;
-  address: string;
-  subject: string;
-  preview: string;
-  time: string;
-  date: string;
-  label: string;
-  unread?: boolean;
-  starred?: boolean;
-  attachment?: boolean;
-  body: string[];
-};
-```
-
-When a real mail server is connected, this mock data can be replaced by server response data.
 
 ---
 
-## Design Concept
+## Limitations
 
-The current design specification is documented in [`docs/nocturne-flow.md`](./docs/nocturne-flow.md). Earlier concept exploration is preserved in [`ideas.md`](./ideas.md).
+- No IMAP, SMTP, or JMAP connection, and no login or authentication
+- Compose "Send" stores the message in the demo Sent folder for the current session; no email is transmitted
+- Read, star, archive, snooze, delete, and sent state live in memory and reset on refresh
+- Attachments are shown as indicators only; there is no upload or download
+- The Drafts folder is always empty; an in-progress draft is kept in component state and reopened from Drafts
 
-### Nocturne Flow
-
-This is the current visual direction of Nocturne Mail.
-
-The goal is to create a readable and distinct webmail workspace that feels coherent across desktop and mobile without relying on decorative effects.
-
-### Core Principles
-
-#### 1. Content stays in focus
-
-The message list and reading pane have a clear hierarchy, with secondary controls kept visually quiet.
-
-#### 2. A single visual language
-
-Warm-neutral backgrounds, pine-green highlights, unified icon weight, and consistent spacing define the interface.
-
-#### 3. Density and whitespace coexist
-
-The message list remains dense enough to scan quickly, while search, titles, and reading areas retain generous whitespace.
-
-#### 4. Motion explains state
-
-State changes are communicated through short movement and color changes rather than excessive glow, bounce, or large animation.
-
----
-
-## Responsive Design
-
-### Desktop
-
-```text
-┌──────────────┬────────────────────────────┬──────────────────┐
-│ Navigation   │ Message list               │ Reading pane     │
-│              │                            │                  │
-│ Inbox        │ Search / filters           │ Selected mail    │
-│ Starred      │ Sender / subject / preview │ Reply / archive  │
-│ Sent         │                            │                  │
-└──────────────┴────────────────────────────┴──────────────────┘
-```
-
-### Tablet
-
-- Navigation becomes an accessible drawer
-- Message list and reading pane share the available width
-
-### Mobile
-
-- Primarily single-column
-- Left navigation becomes a drawer
-- Move between message list and message body in stages
-
----
-
-## Extending It into a Real Webmail Client
-
-A real mail server or mail API must be connected to turn the current UI into an actual mail service.
-
-### JMAP
-
-With a JMAP-capable server such as Stalwart Mail Server:
-
-```text
-Nocturne Mail
-      │
-      │ HTTPS / JMAP
-      ▼
-Mail Server
-      │
-      ├─ Mailbox
-      ├─ Email
-      ├─ Thread
-      ├─ Submission
-      └─ Identity
-```
-
-The frontend can communicate directly with the server or through a separate backend API.
-
-### IMAP + SMTP
-
-For broader compatibility with traditional mail servers:
-
-```text
-Frontend
-   │
-   ▼
-Application Backend
-   ├─ IMAP  → message retrieval / folders / state
-   └─ SMTP  → message sending
-```
-
-Using a backend such as Node.js between the browser and IMAP/SMTP is generally preferable to connecting directly from the browser.
-
----
-
-## Work Needed for a Real Service
-
-1. User authentication
-2. Mail-account registration or server-account linking
-3. JMAP or IMAP client implementation
-4. Real inbox retrieval
-5. Message-body retrieval
-6. Read/unread synchronization
-7. Star/archive/delete operations
-8. Compose and send
-9. Attachment upload/download
-10. Draft persistence
-11. Real-time or periodic mail synchronization
-12. Search
-13. Error handling and reconnection
-14. Stronger session/token security
-
----
-
-## Intended Uses
-
-This repository is useful for:
-
-- Webmail UI design experiments
-- A personal mail-client frontend foundation
-- Starting a JMAP client
-- Building a Stalwart-based webmail frontend
-- Reference for React dashboard/mail layouts
-- Prototyping responsive three-pane mail interfaces
-
-In its current state, it cannot be used for:
-
-- Signing into Gmail and reading real mail
-- Sending/receiving mail for a custom domain
-- SMTP sending
-- IMAP inbox access
-- Replacing an operational mail service
-
-Those features require separate server integration.
-
----
-
-## Development Notes
-
-### Mock Data
-
-The current mail data is not loaded from a real server. It is embedded in the code for UI testing, so changing or resetting it has no effect on any real email.
-
-### Express Server
-
-`server/index.ts` does not currently function as an API server.
-
-```text
-Browser
-   │
-   ▼
-Express
-   │
-   └─ serves static files from dist/public
-```
-
-For SPA routing, undefined paths return `index.html`.
-
-### State Persistence
-
-Most current UI state lives in client memory. Some interaction state may therefore reset after a page refresh.
-
----
-
-## Recommended Development Environment
-
-- Node.js: latest LTS recommended
-- pnpm: latest compatible pnpm 10.x matching the project's `packageManager` configuration
-- VS Code, Cursor, Codex, or another TypeScript-capable editor
-
-The minimum startup flow after cloning is:
-
-```bash
-git clone https://github.com/homesweetlove/open_web_mail.git
-cd open_web_mail
-pnpm install && pnpm dev
-```
+Earlier concept notes are in [`ideas.md`](./ideas.md), and verification notes are in [`verification.md`](./verification.md).
 
 ---
 
 ## License
 
-The project's `package.json` currently declares the MIT license.
-
-Before public deployment or distribution, it is recommended to add a dedicated `LICENSE` file and review the licenses of external libraries and assets as well.
-
----
-
-## Summary
-
-**Nocturne Mail is a React-based UI prototype for designing a production-grade webmail experience, not a real mail server.**
-
-Even in its current state it demonstrates the layout and primary interactions of a mail client. By connecting JMAP, IMAP/SMTP, or a custom mail-server API, it can be expanded into a usable webmail client.
+MIT, as declared in [`package.json`](./package.json).
